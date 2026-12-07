@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Dzienniczek">
+<meta name="theme-color" content="#5c6bc0">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="ikona-180.png">
+<title>Dzienniczek migreny</title>
+<style>
+  :root {
+    --tlo: #f6f5f2; --karta: #ffffff; --tekst: #2b2b33; --szary: #7a7a85;
+    --linia: #e3e1dc; --akcent: #5c6bc0; --akcent-jasny: #e8eaf6; --uwaga: #fff4e0; --uwaga-tekst: #8a5a00;
+    --ok: #2e7d32;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --tlo: #16161a; --karta: #222228; --tekst: #ececf1; --szary: #9a9aa6;
+      --linia: #34343c; --akcent: #8c9eff; --akcent-jasny: #2c3150; --uwaga: #3a2f1a; --uwaga-tekst: #f0c070;
+      --ok: #81c784;
+    }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--tlo); color: var(--tekst);
+    font: 17px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body { padding: env(safe-area-inset-top) 0 calc(72px + env(safe-area-inset-bottom)); }
+  main { max-width: 480px; margin: 0 auto; padding: 12px 14px; }
+  header { display: flex; align-items: center; justify-content: space-between; margin: 4px 2px 12px; }
+  h1 { font-size: 20px; margin: 0; }
+  h2 { font-size: 18px; margin: 4px 2px 12px; }
+  .data { display: flex; align-items: center; gap: 6px; font-weight: 600; }
+  .data button { border: 0; background: var(--akcent-jasny); color: var(--akcent); width: 36px; height: 36px;
+    border-radius: 50%; font-size: 18px; }
+  .data button:disabled { opacity: .3; }
+  .karta { background: var(--karta); border-radius: 14px; padding: 12px 14px; margin-bottom: 10px; }
+  .etykieta { font-size: 15px; color: var(--szary); margin-bottom: 8px; display: flex; justify-content: space-between; }
+  .rzad { display: flex; gap: 8px; }
+  .rzad > button { flex: 1; }
+  .skala { display: grid; grid-template-columns: repeat(11, 1fr); gap: 4px; }
+  .opcje button, .skala button, .rzad > button {
+    border: 1.5px solid var(--linia); background: var(--karta); color: var(--tekst);
+    border-radius: 10px; min-height: 44px; font-size: 16px; padding: 0 4px; }
+  .skala button { min-height: 40px; font-size: 15px; padding: 0; }
+  button.wyb { background: var(--akcent); border-color: var(--akcent); color: #fff; font-weight: 600; }
+  .stepper { display: flex; align-items: center; justify-content: center; gap: 18px; }
+  .stepper button { width: 48px; height: 44px; border-radius: 10px; border: 1.5px solid var(--linia);
+    background: var(--karta); color: var(--tekst); font-size: 22px; }
+  .stepper output { min-width: 70px; text-align: center; font-size: 20px; font-weight: 600; }
+  .napadowe { border-left: 3px solid var(--akcent); }
+  .ukryte { display: none !important; }
+  textarea { width: 100%; border: 1.5px solid var(--linia); border-radius: 10px; padding: 10px;
+    font: inherit; background: var(--karta); color: var(--tekst); resize: vertical; min-height: 44px; }
+  .zapisz { width: 100%; border: 0; background: var(--akcent); color: #fff; font-size: 18px; font-weight: 600;
+    border-radius: 14px; min-height: 54px; margin: 6px 0 4px; }
+  .komunikat { text-align: center; font-size: 15px; min-height: 22px; color: var(--szary); }
+  .komunikat.ok { color: var(--ok); }
+  .komunikat.blad { color: #c62828; }
+  .baner { background: var(--uwaga); color: var(--uwaga-tekst); border-radius: 12px; padding: 10px 14px;
+    margin-bottom: 10px; font-size: 15px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .baner button { border: 0; background: var(--uwaga-tekst); color: var(--uwaga); border-radius: 8px;
+    padding: 8px 12px; font-size: 14px; font-weight: 600; white-space: nowrap; }
+  .maly { font-size: 14px; color: var(--szary); }
+  nav { position: fixed; left: 0; right: 0; bottom: 0; background: var(--karta); border-top: 1px solid var(--linia);
+    display: flex; padding-bottom: env(safe-area-inset-bottom); }
+  nav button { flex: 1; border: 0; background: none; color: var(--szary); font-size: 15px; min-height: 56px; }
+  nav button.wyb { color: var(--akcent); font-weight: 700; background: none; border: 0; }
+  .statystyki { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .statystyki div { background: var(--akcent-jasny); border-radius: 10px; padding: 8px 10px; }
+  .statystyki b { display: block; font-size: 22px; }
+  .wpis-hist { padding: 10px 0; border-bottom: 1px solid var(--linia); cursor: pointer; }
+  .wpis-hist:last-child { border-bottom: 0; }
+  .wpis-hist .gora { font-weight: 600; }
+  .napad-tak { color: var(--akcent); }
+  .pytanie { margin-bottom: 14px; }
+  .pytanie p { margin: 0 0 8px; }
+  .opcje { display: grid; grid-template-columns: 1fr; gap: 6px; }
+  .duzy-przycisk { width: 100%; border: 1.5px solid var(--akcent); background: var(--karta); color: var(--akcent);
+    font-size: 17px; font-weight: 600; border-radius: 12px; min-height: 50px; margin-top: 8px; }
+</style>
+</head>
+<body>
+<main>
+
+<!-- ============ WPIS ============ -->
+<section id="ekran-wpis">
+  <header>
+    <h1>Dzienniczek</h1>
+    <div class="data">
+      <button id="dzien-wstecz" aria-label="Poprzedni dzień">◀</button>
+      <span id="data-tekst"></span>
+      <button id="dzien-dalej" aria-label="Następny dzień">▶</button>
+    </div>
+  </header>
+
+  <div id="baner-hit6" class="baner ukryte">
+    <span>Test miesięczny HIT-6 (6 pytań)</span>
+    <button data-idz="hit6">Zrób teraz</button>
+  </div>
+  <div id="baner-eksport" class="baner ukryte">
+    <span>Czas na cotygodniowy eksport</span>
+    <button data-idz="eksport">Eksport</button>
+  </div>
+
+  <div class="karta">
+    <div class="etykieta">Napad migreny</div>
+    <div class="rzad" data-pole="napad">
+      <button data-v="nie">Nie</button>
+      <button data-v="tak">Tak</button>
+    </div>
+  </div>
+
+  <div id="pola-napadu" class="ukryte">
+    <div class="karta napadowe">
+      <div class="etykieta"><span>Siła bólu</span><span id="sila-opis"></span></div>
+      <div class="skala" data-pole="sila"></div>
+    </div>
+    <div class="karta napadowe">
+      <div class="etykieta">Czas trwania</div>
+      <div class="rzad" data-pole="czas">
+        <button data-v="do4">do 4 h</button>
+        <button data-v="4-12">4-12 h</button>
+        <button data-v="12-24">12-24 h</button>
+        <button data-v="24+">ponad dobę</button>
+      </div>
+    </div>
+    <div class="karta napadowe">
+      <div class="etykieta">Leki przeciwbólowe (dawki)</div>
+      <div class="rzad" data-pole="leki">
+        <button data-v="0">0</button>
+        <button data-v="1">1</button>
+        <button data-v="2">2</button>
+        <button data-v="3">3+</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="karta">
+    <div class="etykieta">Sen ostatniej nocy</div>
+    <div class="stepper">
+      <button data-krok="-0.5" aria-label="Mniej snu">−</button>
+      <output id="sen-wartosc"></output>
+      <button data-krok="0.5" aria-label="Więcej snu">+</button>
+    </div>
+  </div>
+
+  <div class="karta">
+    <div class="etykieta">Kawa (filiżanki)</div>
+    <div class="rzad" data-pole="kawa">
+      <button data-v="0">0</button>
+      <button data-v="1">1</button>
+      <button data-v="2">2</button>
+      <button data-v="3">3</button>
+      <button data-v="4">4+</button>
+    </div>
+  </div>
+
+  <div class="karta">
+    <div class="etykieta">Stres</div>
+    <div class="skala" data-pole="stres"></div>
+  </div>
+
+  <div class="karta">
+    <div class="etykieta"><span>Miesiączka dziś</span><span id="dzien-cyklu"></span></div>
+    <div class="rzad" data-pole="mies">
+      <button data-v="nie">Nie</button>
+      <button data-v="tak">Tak</button>
+    </div>
+  </div>
+
+  <div class="karta">
+    <div class="etykieta">Notatka (nieobowiązkowa)</div>
+    <textarea id="notatka" rows="2" placeholder="np. zaczęło się rano, po winie, po kłótni"></textarea>
+  </div>
+
+  <button class="zapisz" id="zapisz">Zapisz</button>
+  <div class="komunikat" id="komunikat"></div>
+</section>
+
+<!-- ============ HISTORIA ============ -->
+<section id="ekran-historia" class="ukryte">
+  <h2>Historia</h2>
+  <div class="karta">
+    <div class="etykieta"><span id="miesiac-nazwa"></span></div>
+    <div class="statystyki" id="statystyki"></div>
+  </div>
+  <div class="karta" id="lista-hist"></div>
+</section>
+
+<!-- ============ EKSPORT ============ -->
+<section id="ekran-eksport" class="ukryte">
+  <h2>Eksport</h2>
+  <div class="karta">
+    <p style="margin-top:0">Raz w tygodniu: stuknij „Eksportuj”, potem <b>Zapisz w Plikach</b> i wybierz folder w iCloud Drive. Claude odczyta plik na Macu.</p>
+    <button class="zapisz" id="eksportuj">Eksportuj (CSV)</button>
+    <div class="komunikat" id="eksport-info"></div>
+  </div>
+  <div class="karta">
+    <div class="etykieta">Przywracanie (np. nowy telefon)</div>
+    <p class="maly" style="margin-top:0">Wczytuje ostatni plik eksportu. Wpisy z pliku zastąpią wpisy z tych samych dni.</p>
+    <input type="file" id="plik-import" accept=".csv,text/csv" class="ukryte">
+    <button class="duzy-przycisk" id="importuj">Wczytaj plik eksportu</button>
+    <div class="komunikat" id="import-info"></div>
+  </div>
+  <div class="karta maly">
+    Wpisy są zapisane tylko w tym telefonie, w aplikacji z ekranu głównego. Safari ma osobną pamięć, więc wpisuj zawsze przez ikonę.
+  </div>
+</section>
+
+<!-- ============ HIT-6 ============ -->
+<section id="ekran-hit6" class="ukryte">
+  <h2>Test miesięczny HIT-6</h2>
+  <p class="maly">Wpływ bólu głowy na życie. Pytania 4-6 dotyczą ostatnich 4 tygodni.</p>
+  <div id="pytania-hit6"></div>
+  <button class="zapisz" id="zapisz-hit6">Zapisz test</button>
+  <div class="komunikat" id="hit6-info"></div>
+</section>
+
+</main>
+
+<nav>
+  <button data-idz="wpis" class="wyb">Wpis</button>
+  <button data-idz="historia">Historia</button>
+  <button data-idz="eksport">Eksport</button>
+</nav>
+
+<script>
+'use strict';
+// ---------- pamięć ----------
+const K_WPISY = 'dz_wpisy', K_HIT6 = 'dz_hit6', K_EKSPORT = 'dz_ostatni_eksport';
+const wczytaj = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+const zapiszK = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+let wpisy = wczytaj(K_WPISY, {});   // { 'RRRR-MM-DD': {...} }
+let hit6 = wczytaj(K_HIT6, {});     // { 'RRRR-MM-DD': wynik }
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
+
+// ---------- daty ----------
+const kluczDaty = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const zKlucza = k => { const [r,m,d] = k.split('-').map(Number); return new Date(r, m-1, d); };
+const dodajDni = (k, n) => { const d = zKlucza(k); d.setDate(d.getDate()+n); return kluczDaty(d); };
+const roznicaDni = (a, b) => Math.round((zKlucza(a) - zKlucza(b)) / 864e5);
+const DNI = ['nd','pon','wt','śr','czw','pt','sob'];
+const MIESIACE = ['styczeń','luty','marzec','kwiecień','maj','czerwiec','lipiec','sierpień','wrzesień','październik','listopad','grudzień'];
+const opisDaty = k => { const d = zKlucza(k); return `${DNI[d.getDay()]} ${d.getDate()}.${d.getMonth()+1}`; };
+const dzis = () => kluczDaty(new Date());
+
+// ---------- stan formularza ----------
+let biezacaData = dzis();
+let f = {};
+const CZAS_OPIS = { 'do4': 'do 4 h', '4-12': '4-12 h', '12-24': '12-24 h', '24+': 'ponad dobę' };
+
+function poprzedniWpis(k) {
+  const starsze = Object.keys(wpisy).filter(x => x < k).sort();
+  return starsze.length ? wpisy[starsze[starsze.length-1]] : null;
+}
+
+function dzienCyklu(k, stanDzis) {
+  // dzień cyklu = dni od ostatniego pierwszego dnia miesiączki (włącznie)
+  const czyMies = x => x === k ? stanDzis : !!(wpisy[x] && wpisy[x].mies);
+  let x = k, limit = 60;
+  while (limit-- > 0) {
+    if (czyMies(x) && !czyMies(dodajDni(x, -1))) return roznicaDni(k, x) + 1;
+    x = dodajDni(x, -1);
+  }
+  return null;
+}
+
+function zaladujDzien(k) {
+  biezacaData = k;
+  const w = wpisy[k];
+  if (w) {
+    f = { ...w };
+  } else {
+    const p = poprzedniWpis(k);
+    f = { napad: null, sila: null, czas: null, leki: 0,
+          sen: p ? p.sen : 7, kawa: p ? p.kawa : 1, stres: p ? p.stres : 3,
+          mies: !!(p && p.mies && wpisy[dodajDni(k,-1)]), notatka: '' };
+  }
+  pokaz();
+  komunikat(w ? 'Wpis z tego dnia jest zapisany. Możesz go poprawić.' : '', w ? 'ok' : '');
+}
+
+function pokaz() {
+  document.getElementById('data-tekst').textContent = biezacaData === dzis() ? `dziś, ${opisDaty(biezacaData)}` : opisDaty(biezacaData);
+  document.getElementById('dzien-dalej').disabled = biezacaData >= dzis();
+  zaznacz('napad', f.napad === null ? null : (f.napad ? 'tak' : 'nie'));
+  document.getElementById('pola-napadu').classList.toggle('ukryte', f.napad !== true);
+  zaznacz('sila', f.sila);
+  zaznacz('czas', f.czas);
+  zaznacz('leki', f.leki);
+  zaznacz('kawa', f.kawa);
+  zaznacz('stres', f.stres);
+  zaznacz('mies', f.mies ? 'tak' : 'nie');
+  document.getElementById('sen-wartosc').textContent = String(f.sen).replace('.', ',') + ' h';
+  document.getElementById('notatka').value = f.notatka || '';
+  const dc = dzienCyklu(biezacaData, f.mies);
+  document.getElementById('dzien-cyklu').textContent = dc ? `dzień cyklu: ${dc}` : '';
+  const s = f.sila;
+  document.getElementById('sila-opis').textContent = s === null ? '' : s <= 3 ? 'lekki' : s <= 6 ? 'średni' : 'silny';
+  banery();
+}
+
+function zaznacz(pole, v) {
+  document.querySelectorAll(`[data-pole="${pole}"] button`).forEach(b =>
+    b.classList.toggle('wyb', v !== null && v !== undefined && b.dataset.v === String(v)));
+}
+
+// skale 0-10
+document.querySelectorAll('.skala').forEach(el => {
+  for (let i = 0; i <= 10; i++) { const b = document.createElement('button'); b.dataset.v = i; b.textContent = i; el.appendChild(b); }
+});
+
+// kliknięcia w opcje
+document.querySelectorAll('[data-pole]').forEach(grupa => {
+  grupa.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    const pole = grupa.dataset.pole, v = b.dataset.v;
+    if (pole === 'napad') f.napad = v === 'tak';
+    else if (pole === 'mies') f.mies = v === 'tak';
+    else if (pole === 'czas') f.czas = v;
+    else f[pole] = Number(v);
+    pokaz();
+  });
+});
+document.querySelectorAll('[data-krok]').forEach(b => b.addEventListener('click', () => {
+  f.sen = Math.min(14, Math.max(0, f.sen + Number(b.dataset.krok))); pokaz();
+}));
+document.getElementById('notatka').addEventListener('input', e => { f.notatka = e.target.value; });
+document.getElementById('dzien-wstecz').addEventListener('click', () => zaladujDzien(dodajDni(biezacaData, -1)));
+document.getElementById('dzien-dalej').addEventListener('click', () => { if (biezacaData < dzis()) zaladujDzien(dodajDni(biezacaData, 1)); });
+
+function komunikat(t, typ) { const el = document.getElementById('komunikat'); el.textContent = t; el.className = 'komunikat ' + (typ || ''); }
+
+document.getElementById('zapisz').addEventListener('click', () => {
+  if (f.napad === null) return komunikat('Zaznacz, czy był napad.', 'blad');
+  if (f.napad && f.sila === null) return komunikat('Zaznacz siłę bólu.', 'blad');
+  if (f.napad && !f.czas) return komunikat('Zaznacz czas trwania.', 'blad');
+  const w = { napad: f.napad, sen: f.sen, kawa: f.kawa, stres: f.stres, mies: f.mies,
+              notatka: (f.notatka || '').trim(), zapisano: new Date().toISOString() };
+  if (f.napad) { w.sila = f.sila; w.czas = f.czas; w.leki = f.leki; }
+  else { w.sila = null; w.czas = null; w.leki = null; }
+  wpisy[biezacaData] = w; zapiszK(K_WPISY, wpisy);
+  komunikat(`Zapisano ✓ ${opisDaty(biezacaData)}`, 'ok');
+  banery();
+});
+
+// ---------- banery ----------
+function banery() {
+  const mies = dzis().slice(0, 7);
+  const jestHit6 = Object.keys(hit6).some(k => k.startsWith(mies));
+  document.getElementById('baner-hit6').classList.toggle('ukryte', jestHit6);
+  const ost = localStorage.getItem(K_EKSPORT);
+  const maWpisy = Object.keys(wpisy).length > 0;
+  const najstarszy = Object.keys(wpisy).sort()[0];
+  const dawno = ost ? roznicaDni(dzis(), ost) >= 7 : (najstarszy && roznicaDni(dzis(), najstarszy) >= 6);
+  const niedziela = new Date().getDay() === 0 && ost !== dzis();
+  document.getElementById('baner-eksport').classList.toggle('ukryte', !(maWpisy && (dawno || niedziela)));
+}
+
+// ---------- nawigacja ----------
+function idz(ekran) {
+  ['wpis','historia','eksport','hit6'].forEach(e => document.getElementById('ekran-'+e).classList.toggle('ukryte', e !== ekran));
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('wyb', b.dataset.idz === ekran));
+  if (ekran === 'historia') historia();
+  if (ekran === 'eksport') infoEksport();
+  if (ekran === 'hit6') rysujHit6();
+  if (ekran === 'wpis') pokaz();
+  window.scrollTo(0, 0);
+}
+document.querySelectorAll('[data-idz]').forEach(b => b.addEventListener('click', () => idz(b.dataset.idz)));
+
+// ---------- historia ----------
+function historia() {
+  const mies = dzis().slice(0, 7);
+  const d = new Date();
+  document.getElementById('miesiac-nazwa').textContent = `${MIESIACE[d.getMonth()]} ${d.getFullYear()}`;
+  const tegoMies = Object.entries(wpisy).filter(([k]) => k.startsWith(mies));
+  const napady = tegoMies.filter(([,w]) => w.napad);
+  const srSila = napady.length ? (napady.reduce((s,[,w]) => s + w.sila, 0) / napady.length).toFixed(1).replace('.', ',') : '-';
+  const zLekami = napady.filter(([,w]) => w.leki > 0).length;
+  const h = Object.entries(hit6).filter(([k]) => k.startsWith(mies)).map(([,v]) => v);
+  document.getElementById('statystyki').innerHTML = `
+    <div><b>${napady.length}</b>dni z migreną</div>
+    <div><b>${srSila}</b>średnia siła</div>
+    <div><b>${zLekami}</b>dni z lekami</div>
+    <div><b>${h.length ? h[h.length-1] : '-'}</b>HIT-6</div>
+    <div style="grid-column:1/-1" class="maly">Dni z wpisem w tym miesiącu: ${tegoMies.length}</div>`;
+  const lista = Object.keys(wpisy).sort().reverse();
+  const el = document.getElementById('lista-hist');
+  if (!lista.length) { el.innerHTML = '<div class="maly">Brak wpisów.</div>'; return; }
+  el.innerHTML = lista.map(k => {
+    const w = wpisy[k];
+    const napad = w.napad ? `<span class="napad-tak">napad ${w.sila}/10, ${CZAS_OPIS[w.czas]}, leki ${w.leki >= 3 ? '3+' : w.leki}</span>` : 'bez napadu';
+    const dc = dzienCyklu(k, w.mies);
+    return `<div class="wpis-hist" data-k="${k}">
+      <div class="gora">${opisDaty(k)} · ${napad}</div>
+      <div class="maly">sen ${String(w.sen).replace('.', ',')} h · kawa ${w.kawa >= 4 ? '4+' : w.kawa} · stres ${w.stres}${dc ? ' · dzień cyklu ' + dc : ''}${hit6[k] !== undefined ? ' · HIT-6: ' + hit6[k] : ''}</div>
+      ${w.notatka ? `<div class="maly">${w.notatka.replace(/</g,'&lt;')}</div>` : ''}
+    </div>`;
+  }).join('');
+  el.querySelectorAll('.wpis-hist').forEach(r => r.addEventListener('click', () => { zaladujDzien(r.dataset.k); idz('wpis'); }));
+}
+
+// ---------- HIT-6 ----------
+const HIT6_PYT = [
+  'Jak często ból głowy, gdy się pojawia, jest silny?',
+  'Jak często bóle głowy ograniczają Twoje zwykłe codzienne zajęcia (dom, praca, spotkania)?',
+  'Jak często, gdy boli Cię głowa, chcesz się położyć?',
+  'W ostatnich 4 tygodniach: jak często z powodu bólu głowy byłaś zbyt zmęczona, żeby pracować albo robić codzienne rzeczy?',
+  'W ostatnich 4 tygodniach: jak często z powodu bólu głowy miałaś dość albo byłaś rozdrażniona?',
+  'W ostatnich 4 tygodniach: jak często bóle głowy utrudniały Ci skupienie się na pracy albo codziennych sprawach?'
+];
+const HIT6_ODP = [['nigdy',6],['rzadko',8],['czasami',10],['bardzo często',11],['zawsze',13]];
+let hit6Odp = [];
+function rysujHit6() {
+  hit6Odp = new Array(6).fill(null);
+  document.getElementById('hit6-info').textContent = '';
+  document.getElementById('pytania-hit6').innerHTML = HIT6_PYT.map((p, i) => `
+    <div class="karta pytanie"><p>${i+1}. ${p}</p>
+      <div class="opcje" data-hit="${i}">${HIT6_ODP.map(([t,v]) => `<button data-v="${v}">${t}</button>`).join('')}</div>
+    </div>`).join('');
+  document.querySelectorAll('[data-hit]').forEach(g => g.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    hit6Odp[Number(g.dataset.hit)] = Number(b.dataset.v);
+    g.querySelectorAll('button').forEach(x => x.classList.toggle('wyb', x === b));
+  }));
+}
+document.getElementById('zapisz-hit6').addEventListener('click', () => {
+  const info = document.getElementById('hit6-info');
+  if (hit6Odp.some(v => v === null)) { info.textContent = 'Odpowiedz na wszystkie 6 pytań.'; info.className = 'komunikat blad'; return; }
+  const wynik = hit6Odp.reduce((a, b) => a + b, 0);
+  hit6[dzis()] = wynik; zapiszK(K_HIT6, hit6);
+  const opis = wynik <= 49 ? 'mały wpływ' : wynik <= 55 ? 'pewien wpływ' : wynik <= 59 ? 'znaczny wpływ' : 'bardzo duży wpływ';
+  info.textContent = `Zapisano ✓ Wynik ${wynik} (${opis} na życie).`; info.className = 'komunikat ok';
+});
+
+// ---------- eksport / import ----------
+const KOLUMNY = ['data','napad','sila','czas_trwania','leki_dawki','sen_h','kawa','stres','miesiaczka','dzien_cyklu','hit6','notatka'];
+const csvPole = v => { const s = v === null || v === undefined ? '' : String(v); return /[",;\n]/.test(s) ? `"${s.replace(/"/g,'""')}"` : s; };
+
+function zrobCsv() {
+  const dni = new Set([...Object.keys(wpisy), ...Object.keys(hit6)]);
+  const wiersze = [...dni].sort().map(k => {
+    const w = wpisy[k] || {};
+    const dc = wpisy[k] ? dzienCyklu(k, w.mies) : null;
+    return [k, w.napad === undefined ? '' : (w.napad ? 'tak' : 'nie'), w.sila, w.czas, w.leki,
+            w.sen, w.kawa, w.stres, w.mies === undefined ? '' : (w.mies ? 'tak' : 'nie'), dc, hit6[k], w.notatka]
+           .map(csvPole).join(',');
+  });
+  return KOLUMNY.join(',') + '\n' + wiersze.join('\n') + '\n';
+}
+
+function infoEksport() {
+  const ost = localStorage.getItem(K_EKSPORT);
+  const el = document.getElementById('eksport-info');
+  el.textContent = ost ? `Ostatni eksport: ${opisDaty(ost)}` : 'Jeszcze nie było eksportu.';
+  el.className = 'komunikat';
+}
+
+document.getElementById('eksportuj').addEventListener('click', async () => {
+  const nazwa = `dzienniczek-migreny-${dzis()}.csv`;
+  const plik = new File([zrobCsv()], nazwa, { type: 'text/csv' });
+  const el = document.getElementById('eksport-info');
+  try {
+    if (navigator.canShare && navigator.canShare({ files: [plik] })) {
+      await navigator.share({ files: [plik], title: nazwa });
+    } else {
+      const a = document.createElement('a'); a.href = URL.createObjectURL(plik); a.download = nazwa; a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    }
+    localStorage.setItem(K_EKSPORT, dzis());
+    el.textContent = `Gotowe ✓ ${nazwa}`; el.className = 'komunikat ok';
+    banery();
+  } catch (e) {
+    if (e.name !== 'AbortError') { el.textContent = 'Nie udało się: ' + e.message; el.className = 'komunikat blad'; }
+  }
+});
+
+function parsujCsv(tekst) {
+  const wiersze = []; let w = [], pole = '', cudz = false;
+  for (let i = 0; i < tekst.length; i++) {
+    const c = tekst[i];
+    if (cudz) { if (c === '"' && tekst[i+1] === '"') { pole += '"'; i++; } else if (c === '"') cudz = false; else pole += c; }
+    else if (c === '"') cudz = true;
+    else if (c === ',') { w.push(pole); pole = ''; }
+    else if (c === '\n' || c === '\r') { if (c === '\r' && tekst[i+1] === '\n') i++; w.push(pole); wiersze.push(w); w = []; pole = ''; }
+    else pole += c;
+  }
+  if (pole || w.length) { w.push(pole); wiersze.push(w); }
+  return wiersze.filter(r => r.length > 1);
+}
+
+document.getElementById('importuj').addEventListener('click', () => document.getElementById('plik-import').click());
+document.getElementById('plik-import').addEventListener('change', async e => {
+  const el = document.getElementById('import-info');
+  const plik = e.target.files[0]; if (!plik) return;
+  try {
+    const rows = parsujCsv(await plik.text());
+    const nag = rows.shift();
+    if (!nag || nag[0] !== 'data') throw new Error('to nie jest plik z dzienniczka');
+    const ix = Object.fromEntries(nag.map((n, i) => [n, i]));
+    const num = s => s === '' || s === undefined ? null : Number(s);
+    let n = 0;
+    rows.forEach(r => {
+      const k = r[ix.data]; if (!/^\d{4}-\d{2}-\d{2}$/.test(k)) return;
+      if (r[ix.napad]) {
+        const napad = r[ix.napad] === 'tak';
+        wpisy[k] = { napad, sila: napad ? num(r[ix.sila]) : null, czas: napad ? r[ix.czas_trwania] || null : null,
+                     leki: napad ? num(r[ix.leki_dawki]) : null, sen: num(r[ix.sen_h]), kawa: num(r[ix.kawa]),
+                     stres: num(r[ix.stres]), mies: r[ix.miesiaczka] === 'tak', notatka: r[ix.notatka] || '',
+                     zapisano: new Date().toISOString() };
+        n++;
+      }
+      if (r[ix.hit6]) hit6[k] = Number(r[ix.hit6]);
+    });
+    zapiszK(K_WPISY, wpisy); zapiszK(K_HIT6, hit6);
+    el.textContent = `Wczytano ${n} dni ✓`; el.className = 'komunikat ok';
+  } catch (err) {
+    el.textContent = 'Nie udało się: ' + err.message; el.className = 'komunikat blad';
+  }
+  e.target.value = '';
+});
+
+// ---------- start ----------
+zaladujDzien(dzis());
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
