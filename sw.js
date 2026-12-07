@@ -1,6 +1,6 @@
 // Działanie bez internetu: pliki aplikacji w pamięci telefonu.
 // Dane wpisów są w localStorage, nie tutaj.
-const WERSJA = 'dz-v1';
+const WERSJA = 'dz-v2';
 const PLIKI = ['./', './index.html', './manifest.json', './ikona-180.png', './ikona-512.png'];
 
 self.addEventListener('install', e => {
