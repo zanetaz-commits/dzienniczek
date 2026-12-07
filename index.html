@@ -138,7 +138,7 @@
   </div>
 
   <div class="karta">
-    <div class="etykieta">Sen ostatniej nocy</div>
+    <div class="etykieta">Sen w nocy przed tym dniem</div>
     <div class="stepper">
       <button data-krok="-0.5" aria-label="Mniej snu">−</button>
       <output id="sen-wartosc"></output>
@@ -245,9 +245,11 @@ const DNI = ['nd','pon','wt','śr','czw','pt','sob'];
 const MIESIACE = ['styczeń','luty','marzec','kwiecień','maj','czerwiec','lipiec','sierpień','wrzesień','październik','listopad','grudzień'];
 const opisDaty = k => { const d = zKlucza(k); return `${DNI[d.getDay()]} ${d.getDate()}.${d.getMonth()+1}`; };
 const dzis = () => kluczDaty(new Date());
+// przed 12:00 wpis za wczoraj, po 12:00 za dziś
+const domyslnaData = () => new Date().getHours() < 12 ? dodajDni(dzis(), -1) : dzis();
 
 // ---------- stan formularza ----------
-let biezacaData = dzis();
+let biezacaData = domyslnaData();
 let f = {};
 const CZAS_OPIS = { 'do4': 'do 4 h', '4-12': '4-12 h', '12-24': '12-24 h', '24+': 'ponad dobę' };
 
@@ -283,7 +285,7 @@ function zaladujDzien(k) {
 }
 
 function pokaz() {
-  document.getElementById('data-tekst').textContent = biezacaData === dzis() ? `dziś, ${opisDaty(biezacaData)}` : opisDaty(biezacaData);
+  document.getElementById('data-tekst').textContent = biezacaData === dzis() ? `dziś, ${opisDaty(biezacaData)}` : biezacaData === dodajDni(dzis(), -1) ? `wczoraj, ${opisDaty(biezacaData)}` : opisDaty(biezacaData);
   document.getElementById('dzien-dalej').disabled = biezacaData >= dzis();
   zaznacz('napad', f.napad === null ? null : (f.napad ? 'tak' : 'nie'));
   document.getElementById('pola-napadu').classList.toggle('ukryte', f.napad !== true);
@@ -524,7 +526,14 @@ document.getElementById('plik-import').addEventListener('change', async e => {
 });
 
 // ---------- start ----------
-zaladujDzien(dzis());
+zaladujDzien(domyslnaData());
+// powrót do aplikacji po ponad 30 min: data ustawia się od nowa według godziny
+let ukrytoO = null;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { ukrytoO = Date.now(); return; }
+  if (ukrytoO && Date.now() - ukrytoO > 30 * 60 * 1000) { zaladujDzien(domyslnaData()); idz('wpis'); }
+  ukrytoO = null;
+});
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 </script>
 </body>
