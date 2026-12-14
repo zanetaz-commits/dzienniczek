@@ -49,7 +49,7 @@
   .stepper { display: flex; align-items: center; justify-content: center; gap: 18px; }
   .stepper button { width: 48px; height: 44px; border-radius: 10px; border: 1.5px solid var(--linia);
     background: var(--karta); color: var(--tekst); font-size: 22px; }
-  .stepper output { min-width: 70px; text-align: center; font-size: 20px; font-weight: 600; }
+  .stepper output { min-width: 110px; text-align: center; font-size: 20px; font-weight: 600; }
   .napadowe { border-left: 3px solid var(--akcent); }
   .ukryte { display: none !important; }
   textarea { width: 100%; border: 1.5px solid var(--linia); border-radius: 10px; padding: 10px;
@@ -140,9 +140,9 @@
   <div class="karta">
     <div class="etykieta">Sen w nocy przed tym dniem</div>
     <div class="stepper">
-      <button data-krok="-0.5" aria-label="Mniej snu">−</button>
+      <button data-krok="-0.25" aria-label="Mniej snu">−</button>
       <output id="sen-wartosc"></output>
-      <button data-krok="0.5" aria-label="Więcej snu">+</button>
+      <button data-krok="0.25" aria-label="Więcej snu">+</button>
     </div>
   </div>
 
@@ -193,8 +193,9 @@
 <section id="ekran-eksport" class="ukryte">
   <h2>Eksport</h2>
   <div class="karta">
-    <p style="margin-top:0">Raz w tygodniu: stuknij „Eksportuj”, potem <b>Zapisz w Plikach</b> i wybierz folder w iCloud Drive. Claude odczyta plik na Macu.</p>
-    <button class="zapisz" id="eksportuj">Eksportuj (CSV)</button>
+    <p style="margin-top:0">Raz w tygodniu: stuknij „Wyślij do Braina”, potem wybierz skrót <b>Do Braina</b>. Wysyła wszystkie wpisy jako tekst, więc dane trafiają do Braina, a nie sama nazwa pliku.</p>
+    <button class="zapisz" id="eksportuj">Wyślij do Braina</button>
+    <button class="duzy-przycisk" id="eksportuj-plik">Zapisz plik CSV (kopia w Plikach)</button>
     <div class="komunikat" id="eksport-info"></div>
   </div>
   <div class="karta">
@@ -245,6 +246,7 @@ const DNI = ['nd','pon','wt','śr','czw','pt','sob'];
 const MIESIACE = ['styczeń','luty','marzec','kwiecień','maj','czerwiec','lipiec','sierpień','wrzesień','październik','listopad','grudzień'];
 const opisDaty = k => { const d = zKlucza(k); return `${DNI[d.getDay()]} ${d.getDate()}.${d.getMonth()+1}`; };
 const dzis = () => kluczDaty(new Date());
+const opisSnu = h => { const g = Math.floor(h), m = Math.round((h - g) * 60); return m ? `${g} h ${m} min` : `${g} h`; };
 // przed 12:00 wpis za wczoraj, po 12:00 za dziś
 const domyslnaData = () => new Date().getHours() < 12 ? dodajDni(dzis(), -1) : dzis();
 
@@ -295,7 +297,7 @@ function pokaz() {
   zaznacz('kawa', f.kawa);
   zaznacz('stres', f.stres);
   zaznacz('mies', f.mies ? 'tak' : 'nie');
-  document.getElementById('sen-wartosc').textContent = String(f.sen).replace('.', ',') + ' h';
+  document.getElementById('sen-wartosc').textContent = opisSnu(f.sen);
   document.getElementById('notatka').value = f.notatka || '';
   const dc = dzienCyklu(biezacaData, f.mies);
   document.getElementById('dzien-cyklu').textContent = dc ? `dzień cyklu: ${dc}` : '';
@@ -398,7 +400,7 @@ function historia() {
     const dc = dzienCyklu(k, w.mies);
     return `<div class="wpis-hist" data-k="${k}">
       <div class="gora">${opisDaty(k)} · ${napad}</div>
-      <div class="maly">sen ${String(w.sen).replace('.', ',')} h · kawa ${w.kawa >= 4 ? '4+' : w.kawa} · stres ${w.stres}${dc ? ' · dzień cyklu ' + dc : ''}${hit6[k] !== undefined ? ' · HIT-6: ' + hit6[k] : ''}</div>
+      <div class="maly">sen ${opisSnu(w.sen)} · kawa ${w.kawa >= 4 ? '4+' : w.kawa} · stres ${w.stres}${dc ? ' · dzień cyklu ' + dc : ''}${hit6[k] !== undefined ? ' · HIT-6: ' + hit6[k] : ''}</div>
       ${w.notatka ? `<div class="maly">${w.notatka.replace(/</g,'&lt;')}</div>` : ''}
     </div>`;
   }).join('');
@@ -462,6 +464,25 @@ function infoEksport() {
 }
 
 document.getElementById('eksportuj').addEventListener('click', async () => {
+  const el = document.getElementById('eksport-info');
+  const tekst = `Dzienniczek migreny, eksport ${dzis()}\n\n${zrobCsv()}`;
+  try {
+    if (navigator.share) {
+      await navigator.share({ text: tekst });
+      el.textContent = 'Wysłane ✓ wszystkie wpisy jako tekst';
+    } else {
+      await navigator.clipboard.writeText(tekst);
+      el.textContent = 'Skopiowane do schowka ✓';
+    }
+    localStorage.setItem(K_EKSPORT, dzis());
+    el.className = 'komunikat ok';
+    banery();
+  } catch (e) {
+    if (e.name !== 'AbortError') { el.textContent = 'Nie udało się: ' + e.message; el.className = 'komunikat blad'; }
+  }
+});
+
+document.getElementById('eksportuj-plik').addEventListener('click', async () => {
   const nazwa = `dzienniczek-migreny-${dzis()}.csv`;
   const plik = new File([zrobCsv()], nazwa, { type: 'text/csv' });
   const el = document.getElementById('eksport-info');
